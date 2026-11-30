@@ -21,7 +21,7 @@
 
 const crypto = require("crypto"),
       dns = require("dns"),
-      fileIndex = require("./fileIndex"),
+      fileIndex = require("./file-index"),
       fs = require("fs"),
       http = require("http"),
       https = require("https"),

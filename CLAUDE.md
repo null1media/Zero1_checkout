@@ -44,7 +44,7 @@ Bündel — die Oberfläche lädt ihre Dateien so, wie sie im Repo liegen.
 |---|---|
 | `main.js` | Hülle: Startreihenfolge, Fenster, Menü, IPC |
 | `preload.js` | die **einzige** Brücke zur Oberfläche, `window.checkout` |
-| `utils/updater.js`, `utils/fileIndex.js` | Aktualisierung, übernommen von Zero1 arena |
+| `utils/updater.js`, `utils/file-index.js` | Aktualisierung, übernommen von Zero1 arena |
 | `utils/api.js` | HTTP gegen tv-fridingen.de, Fehlerarten |
 | `utils/store.js` | lokale Datenbank (`node:sqlite`) |
 | `utils/sync.js` | wann und wie abgeglichen wird |

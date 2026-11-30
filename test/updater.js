@@ -191,7 +191,7 @@ function starteServer(bestand, version) {
 // ------------------------------------------------------------------- Prueflauf
 
 (async () => {
-  const fileIndex = require("../utils/fileIndex"),
+  const fileIndex = require("../utils/file-index"),
         updater = require("../utils/updater");
 
   // ------------------------------------------------------ Pfade und Filter
