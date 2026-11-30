@@ -13,6 +13,8 @@
 // Was nur ein Programm hat (Datenbank, Gerätedatei, Spielstand …), steht in
 // utils/app.js unter files und erscheint hier als gleichnamiger Pfad:
 // files: { database: "zero1-checkout.sqlite" } ergibt paths.database.
+// Ordner darunter, die es immer geben muss, nennt dirs (Schlüssel aus files):
+// dirs: ["assets"] legt paths.assets bei setDataDir() an.
 
 const fs = require("fs"),
       path = require("path"),
@@ -62,6 +64,10 @@ const paths = {
 
     dataDir = ensure(dir);
     ensure(paths.logs);
+
+    for (const key of app.dirs || []) {
+      ensure(paths[key]);
+    }
   }
 };
 
