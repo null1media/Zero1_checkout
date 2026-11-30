@@ -36,7 +36,7 @@ gesperrt und neu gekoppelt werden.
 
 ## Stack
 
-Electron 44 (Node 24). **Eine** Laufzeitabhängigkeit, `unzipper`, weil der
+Electron 45 (Node 24), electron-builder 26.18, beide mit fester Fassung (seit 30.11.2026, vorher 44 — **wirkt erst mit einem neuen Installer**, der Updater zieht die Laufzeit nicht nach). **Eine** Laufzeitabhängigkeit, `unzipper`, weil der
 Updater der von Zero1 arena ist. Kein Framework, kein Build-Schritt, keine
 Bündel — die Oberfläche lädt ihre Dateien so, wie sie im Repo liegen.
 
@@ -51,8 +51,9 @@ Bündel — die Oberfläche lädt ihre Dateien so, wie sie im Repo liegen.
 | `utils/device.js` | Kassentoken, verschlüsselt über `safeStorage` |
 | `utils/pin.js` | PIN offline prüfen (PBKDF2 wie `coHashPin()` auf dem Server), Sperre nach 5 Fehlversuchen |
 | `utils/printer.js` | stiller Druck auf den Bondrucker, `public/print.html` in unsichtbarem Fenster |
-| `utils/config.js` | `config.json`, Vorgaben |
-| `utils/splash.js` | Ladebildschirm samt Abfragen, Design von Zero1 arena |
+| `utils/app.js` | alles Eigene: Dateinamen, Vorgaben der `config.json`, Ladebildschirm |
+| `utils/config.js` | `config.json` (Baustein) |
+| `utils/splash.js` | Ladebildschirm samt Seriennummer, Kopplungscode und Rückfrage (Baustein, Design `null1`) |
 | `utils/paths.js`, `utils/logger.js` | Datenverzeichnis, Protokoll je Tag |
 | `public/` | `index.html` (Kasse: `js/app.js` Verkauf, `js/manage.js` alles hinter der PIN), `settings.html`, `print.html` + `js/print.js` + `css/print.css` (Bons), `js/sortable.min.js` (SortableJS 1.15, MIT), Schriften, Bilder |
 | `build/` | `start.js`, `release.js`, Symbole von Zero1 arena |
@@ -64,6 +65,14 @@ Bündel — die Oberfläche lädt ihre Dateien so, wie sie im Repo liegen.
 | `npm test` | alle Tests, in Electrons Node |
 | `npm run dist` | NSIS-Installer nach `dist/` |
 | `npm run release` | Tests, Version heben, committen, taggen, pushen |
+
+**Bausteine aus `null1media/checkpoint`** (seit 30.11.2026, `bibliotheken/electron/`):
+`utils/paths.js`, `logger.js`, `config.js`, `splash.js` samt `utils/splash/*.woff2`,
+`build/start.js`, `build/release.js` und `test/run.js` sind in allen Programmen gleich und
+tragen in der ersten Zeile `// Baustein aus null1media/checkpoint`. **Nicht hier ändern**,
+sondern dort, für alle zugleich; der Bestand im Cockpit (`/codestil/`) meldet jede Abweichung.
+Alles Eigene steht in `utils/app.js`: Name, Dateien im Datenverzeichnis (`files`, erscheinen
+als `paths.<name>`), Vorgaben der `config.json`, Ladebildschirm, Hinweis nach dem Herausgeben.
 
 Wer eine Funktion in die Oberfläche bringt, trägt sie in `preload.js` **und**
 `registerIpc()` in `main.js` ein.
@@ -85,8 +94,8 @@ Wer eine Funktion in die Oberfläche bringt, trägt sie in `preload.js` **und**
    Danach höchstens `sync.startTimeoutMs` warten. Antwortet der Server 401:
    Token weg, neu koppeln.
 7. Kassenfenster. Der Ladebildschirm schließt bei `ready-to-show`, aber erst,
-   wenn er **mindestens 3 Sekunden** gestanden hat (`SPLASH_MIN_TOTAL_MS`,
-   gezählt ab `createSplash()`; `splashHold()` hält die Übergabe zurück).
+   wenn er **mindestens 3 Sekunden** gestanden hat (`splash.hold()` im
+   `ready-to-show`, Baustein `utils/splash.js`).
    Ohne das blitzte er auf einem schnellen Rechner mit lokalem Bestand nur
    auf. Jede einzelne Meldung steht davon unberührt mindestens 420 ms. Die
    Abbruchwege schließen ihn weiter sofort.
@@ -207,7 +216,9 @@ Cron `lib/cron.php` baut die Auslieferung **nur bei steigender Version**.
 
 ## Design
 
-- **Null1 media**: Ladebildschirm (`utils/splash.js`, Verlauf und Aufbau von
+- **Null1 media**: Ladebildschirm seit 30.11.2026 im Null1 Design (Baustein
+  `utils/splash.js`, `design: "null1"`, Produktlogo `utils/splash/logo.svg` aus
+  `misc/design/zero1/out/checkout/` in null1.media; vorher Verlauf und Aufbau von
   Zero1 arena), Programmsymbol `build/icon.png`, Installer `build/icon-dark.ico`,
   Fenster `public/img/favicon.ico` — alle von Zero1 arena übernommen.
   Schriftzug `public/img/zero1-checkout.png`: Symbol aus dem Arena-Logo,

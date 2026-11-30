@@ -1,10 +1,21 @@
+// Baustein aus null1media/checkpoint (bibliotheken/electron) — unverändert übernehmen.
+//
 // Eine Version herausgeben.
 //
-// Der Cron auf checkout.null1.media (lib/cron.php) baut die Auslieferung
-// nur, wenn die Version in package.json steigt. Wer eine Änderung pusht, ohne
-// sie anzuheben, erreicht damit keine einzige Kasse — und nichts sagt es.
-// Dieses Skript führt deshalb die ganze Kette in einem Befehl: Tests,
-// Version heben, committen, taggen, pushen.
+// Zwei Dinge scheitern bei den Programmen lautlos, und beide fallen erst beim
+// Einsatz auf:
+//
+//   1. Wer die Version in package.json nicht anhebt, lässt den Cron auf dem
+//      Server stehen: Er baut die Auslieferung nur bei steigender Version, und
+//      kein einziges Gerät bekommt die Änderung.
+//   2. Wer gebündelte Dateien hat (npm run build) und das Bauen vergisst,
+//      pusht Bündel von gestern. Die Oberfläche lädt nur die gebaute Fassung.
+//
+// Dieses Skript führt deshalb die ganze Kette in einem Befehl: bauen (wenn es
+// ein Skript "build" gibt), testen, Version heben, committen, taggen, pushen.
+// Waren die committeten Bündel nicht aktuell, kommen die frischen in den
+// Commit der Version. Was der Server danach tut, steht in utils/app.js unter
+// release.
 //
 // Aufruf: npm run release            (Patch:  0.1.0 -> 0.1.1)
 //         npm run release -- minor   (Minor:  0.1.0 -> 0.2.0)
@@ -50,17 +61,47 @@ function nextVersion(current, wish) {
     return `${major}.${minor}.${patch + 1}`;
   }
 
-  abort(`Unbekannte Angabe "${wish}". Erlaubt: patch, minor, major oder eine Version wie 1.0.0.`);
+  return null;
 }
 
-const wish = (process.argv[2] || "patch").trim();
+// Für die Tests: ohne Aufruf von der Kommandozeile nur die Rechnung.
+if (require.main !== module) {
+  module.exports = { nextVersion };
 
-if (git("rev-parse", "--abbrev-ref", "HEAD") !== "main") {
-  abort("Herausgegeben wird von main.");
+  return;
+}
+
+const wish = (process.argv[2] || "patch").trim(),
+      app = require("../utils/app"),
+      branch = git("rev-parse", "--abbrev-ref", "HEAD");
+
+if (branch !== "main") {
+  abort(`Herausgegeben wird von main, nicht von "${branch}".`);
 }
 
 if (git("status", "--porcelain")) {
   abort("Es liegen uncommittete Änderungen vor. Erst die eigene Arbeit committen, dann herausgeben.");
+}
+
+const pkgText = fs.readFileSync(PKG, "utf8"),
+      pkg = JSON.parse(pkgText);
+
+if (pkg.scripts && pkg.scripts.build) {
+  console.log("\n> Bauen\n");
+
+  try {
+    run("npm", ["run", "build"]);
+  }
+  catch(e) {
+    abort("Das Bauen ist gescheitert. Es wird nichts herausgegeben.");
+  }
+}
+
+const stale = git("status", "--porcelain");
+
+if (stale) {
+  console.log("\nHinweis: Die committeten Bündel waren nicht aktuell. Neu gebaut und im Commit der Version:\n");
+  console.log(stale + "\n");
 }
 
 console.log("\n> Tests\n");
@@ -72,19 +113,22 @@ catch(e) {
   abort("Die Tests sind nicht durchgelaufen. Es wird nichts herausgegeben.");
 }
 
-const text = fs.readFileSync(PKG, "utf8"),
-      current = JSON.parse(text).version,
+const current = pkg.version,
       next = nextVersion(current, wish);
 
-if (!/^\d+\.\d+\.\d+$/.test(next) || next === current) {
+if (!next) {
+  abort(`Unbekannte Angabe "${wish}". Erlaubt: patch, minor, major oder eine Version wie 1.0.0.`);
+}
+
+if (next === current) {
   abort(`Die neue Version ${next} ist keine Erhöhung von ${current}.`);
 }
 
 // Gezielt ersetzen statt neu schreiben: JSON.stringify setzte Reihenfolge und
 // Einrückung nach eigenem Gutdünken, und der Diff wäre unlesbar.
-let updated = text.replace(`"version": "${current}"`, `"version": "${next}"`);
+let updated = pkgText.replace(`"version": "${current}"`, `"version": "${next}"`);
 
-if (updated === text) {
+if (updated === pkgText) {
   abort(`Die Version ${current} ließ sich in package.json nicht ersetzen.`);
 }
 
@@ -109,11 +153,11 @@ fs.writeFileSync(PKG, updated, "utf8");
 fs.writeFileSync(LOCK, newHead + lockText.slice(head.length), "utf8");
 console.log(`\n> Version ${current} -> ${next}\n`);
 
-git("add", "package.json", "package-lock.json");
+git("add", "-A");
 git("commit", "-m", `Version ${next}`);
 
 // Mit Nachricht: Steht tag.gpgsign auf true, ist ein Tag immer annotiert, und
-// ohne -m bricht git ab, nachdem der Commit schon steht (siehe Zero1 arena).
+// ohne -m bricht git ab, nachdem der Commit schon steht.
 git("tag", "-m", `Version ${next}`, `v${next}`);
 
 console.log("> Push\n");
@@ -121,4 +165,9 @@ run("git", ["push", "origin", "main"]);
 run("git", ["push", "origin", `v${next}`]);
 
 console.log(`\nVersion ${next} ist auf GitHub.`);
-console.log("Plesk rollt sie nach lib/app/zero1-checkout auf checkout.null1.media aus, der Cron baut die Auslieferung beim nächsten Lauf.\n");
+
+if (app.release && app.release.hint) {
+  console.log(app.release.hint);
+}
+
+console.log("");

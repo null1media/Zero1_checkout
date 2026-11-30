@@ -1,7 +1,12 @@
+// Baustein aus null1media/checkpoint (bibliotheken/electron) — unverändert übernehmen.
+//
 // Protokoll. Schreibt auf die Konsole und in eine Datei je Tag im
-// Datenverzeichnis — dieselbe Form wie bei Zero1 arena, nur ohne chalk: Zero1
-// checkout hat keine Laufzeitabhängigkeiten, und farbige Konsolenausgabe
-// sieht bei einem Programm mit Fenster ohnehin niemand.
+// Datenverzeichnis (logs/JJJJ-MM-TT.log), 30 Tage lang. Ohne Farben und ohne
+// Paket: Die Konsole eines Programms mit Fenster sieht ohnehin niemand, und
+// jede Laufzeitabhängigkeit kann der Updater nicht nachliefern.
+//
+// Wer mitlesen will (Zero1 arena schickt Meldungen an die Bedienung), hängt
+// sich mit onEntry() an.
 
 const fs = require("fs"),
       path = require("path"),
@@ -12,6 +17,8 @@ let stream = null,
     streamDay = null,
     fileError = false,
     quiet = false;
+
+const listeners = [];
 
 function pad(n) {
   return String(n).padStart(2, "0");
@@ -33,8 +40,8 @@ function join(args) {
   return args.map((a) => (a instanceof Error ? (a.stack || a.message) : typeof a === "string" ? a : JSON.stringify(a))).join(" ");
 }
 
-// Protokolle älter als KEEP_DAYS entfernen. Ein Festtag erzeugt wenige
-// Kilobyte, aber ohne Grenze wächst das Verzeichnis über Jahre.
+// Protokolle älter als KEEP_DAYS entfernen. Ein Tag erzeugt wenige Kilobyte,
+// aber ohne Grenze wächst das Verzeichnis über Jahre.
 function prune() {
   try {
     const limit = Date.now() - KEEP_DAYS * 86400000;
@@ -78,7 +85,7 @@ function ensureStream() {
     return stream;
   }
   catch(e) {
-    // Kein Protokoll ist ärgerlich, aber kein Grund, den Verkauf abzubrechen.
+    // Kein Protokoll ist ärgerlich, aber kein Grund, das Programm anzuhalten.
     fileError = true;
 
     return null;
@@ -98,6 +105,15 @@ function make(level, consoleFn) {
     if (target) {
       target.write(`[${timestamp()}] [${level}] ${text}\n`);
     }
+
+    for (const listener of listeners) {
+      try {
+        listener({ level, text, time: timestamp() });
+      }
+      catch(e) {
+        // Ein Zuhörer darf das Protokoll nicht mitreißen.
+      }
+    }
   };
 }
 
@@ -106,6 +122,10 @@ module.exports = {
   success: make("ERFOLG", console.log),
   warn: make("WARNUNG", console.warn),
   error: make("FEHLER", console.error),
+
+  onEntry(listener) {
+    listeners.push(listener);
+  },
 
   // Für die Tests: kein Konsolenrauschen zwischen den Prüfungen.
   setQuiet(value) {

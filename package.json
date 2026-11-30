@@ -19,8 +19,8 @@
     "unzipper": "^0.12.3"
   },
   "devDependencies": {
-    "electron": "44.11.6",
-    "electron-builder": "26.15.3"
+    "electron": "45.5.0",
+    "electron-builder": "26.18.0"
   },
   "build": {
     "appId": "media.null1.zero1checkout",

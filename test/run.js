@@ -1,9 +1,14 @@
+// Baustein aus null1media/checkpoint (bibliotheken/electron) — unverändert übernehmen.
+//
 // Alle Tests, jeder in einem eigenen Prozess.
 //
 // Die Tests laufen nicht im Node des Entwicklungsrechners, sondern in dem von
-// Electron (ELECTRON_RUN_AS_NODE=1). Grund: utils/store.js braucht node:sqlite,
-// und es soll genau die Fassung geprüft werden, mit der die Kasse läuft — nicht
-// irgendeine, die zufällig installiert ist.
+// Electron (ELECTRON_RUN_AS_NODE=1): Geprüft wird genau die Fassung von Node
+// (node:sqlite, fetch …), mit der das Programm läuft, nicht irgendeine, die
+// zufällig installiert ist.
+//
+// Jede .js-Datei in test/ ist ein Test, außer run.js und helpers.js.
+// Unterordner (Oberflächentests, Nachbauten) bleiben unberührt.
 //
 // Aufruf: npm test
 

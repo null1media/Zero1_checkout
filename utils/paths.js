@@ -1,3 +1,5 @@
+// Baustein aus null1media/checkpoint (bibliotheken/electron) — unverändert übernehmen.
+//
 // Programmdateien und Daten trennen.
 //
 // Alles, was sich zur Laufzeit ändert — Konfiguration, Gerätetoken, die lokale
@@ -7,9 +9,14 @@
 //
 // Die Hülle setzt das Datenverzeichnis über setDataDir() auf das Benutzerprofil.
 // Ohne Angabe — Tests, Werkzeuge — liegt es unter .data neben dem Quelltext.
+//
+// Was nur ein Programm hat (Datenbank, Gerätedatei, Spielstand …), steht in
+// utils/app.js unter files und erscheint hier als gleichnamiger Pfad:
+// files: { database: "zero1-checkout.sqlite" } ergibt paths.database.
 
 const fs = require("fs"),
       path = require("path"),
+      app = require("./app"),
       APP_DIR = path.join(__dirname, "..");
 
 let dataDir = path.join(APP_DIR, ".data");
@@ -33,24 +40,6 @@ const paths = {
     return path.join(dataDir, "config.json");
   },
 
-  // Getrennt von der Konfiguration: Das Token ist verschlüsselt, und wer die
-  // Konfiguration zur Fehlersuche herumschickt, soll es nicht mitschicken.
-  get deviceFile() {
-    return path.join(dataDir, "device.json");
-  },
-
-  get database() {
-    return path.join(dataDir, "zero1-checkout.sqlite");
-  },
-
-  // Assets, die der Updater ausliefert (public/assets/** auf dem Server).
-  // Wie bei Zero1 arena im Datenverzeichnis statt beim Programm. Zero1
-  // checkout bringt derzeit keine mit; der Pfad muss trotzdem stehen, weil der
-  // Updater derselbe ist.
-  get assets() {
-    return path.join(dataDir, "assets");
-  },
-
   get logs() {
     return path.join(dataDir, "logs");
   },
@@ -58,6 +47,12 @@ const paths = {
   // Zwischenablage des Updaters. Wird nach jedem Lauf geleert.
   get stage() {
     return path.join(dataDir, ".stage");
+  },
+
+  // Eine Datei oder ein Ordner im Datenverzeichnis, für alles, was nicht
+  // unter files steht.
+  file(name) {
+    return path.join(dataDir, name);
   },
 
   setDataDir(dir) {
@@ -69,5 +64,16 @@ const paths = {
     ensure(paths.logs);
   }
 };
+
+for (const [key, name] of Object.entries(app.files || {})) {
+  if (key in paths) {
+    throw new Error(`utils/app.js: files.${key} gibt es schon in utils/paths.js.`);
+  }
+
+  Object.defineProperty(paths, key, {
+    enumerable: true,
+    get: () => path.join(dataDir, name)
+  });
+}
 
 module.exports = paths;

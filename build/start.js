@@ -1,3 +1,5 @@
+// Baustein aus null1media/checkpoint (bibliotheken/electron) — unverändert übernehmen.
+//
 // Electron starten — ohne ELECTRON_RUN_AS_NODE.
 //
 // VS Code setzt diese Variable für alles, was aus seinem Terminal oder seinen
@@ -6,7 +8,7 @@
 // "Cannot read properties of undefined (reading 'whenReady')". Mit dem Code
 // hat das nichts zu tun, deshalb räumt dieses Skript die Variable weg.
 //
-// Aufruf: npm start                    (die Kasse)
+// Aufruf: npm start                    (das Programm)
 //         node build/start.js <datei>  (ein anderes Electron-Skript)
 
 const { spawn } = require("child_process"),

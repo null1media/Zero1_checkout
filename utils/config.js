@@ -1,48 +1,25 @@
-// Einstellungen dieser Installation, config.json im Datenverzeichnis.
+// Baustein aus null1media/checkpoint (bibliotheken/electron) — unverändert übernehmen.
 //
-// Ein Geheimnis steht darin: die Seriennummer in update.manifestUrl, wie bei
-// Zero1 arena. Das Kassentoken dagegen steht verschlüsselt in device.json
-// (utils/device.js).
+// Einstellungen dieser Installation, config.json im Datenverzeichnis. Die
+// Vorgaben stehen in utils/app.js unter config.
 //
 // Fehlt die Datei, gelten die Vorgaben und sie wird angelegt. Ist sie kaputt,
 // bricht der Start ab, statt sie zu überschreiben — sonst wären mühsam
-// gesetzte Einstellungen weg, und niemand wüsste, warum.
+// gesetzte Einstellungen weg, und niemand wüsste, warum. Geheimnisse, die
+// sich verschlüsseln lassen (Gerätetoken), gehören nicht hierher, sondern in
+// eine eigene Datei über safeStorage.
+//
+// Muss ein Programm alte Werte umstellen (die Kartenkasse etwa unberührte
+// Druckvorgaben einer früheren Fassung), steht in utils/app.js
+// migrateConfig(config): null, wenn nichts zu tun ist, sonst
+// { config, message }. Die neue Fassung wird gespeichert, die Meldung
+// steht im Protokoll.
 
 const fs = require("fs"),
-      paths = require("./paths");
+      paths = require("./paths"),
+      app = require("./app");
 
-const DEFAULTS = {
-  // Kopplung und Abgleich: der Vereinsserver. Das Kassentoken steht nicht
-  // hier, sondern verschlüsselt in device.json.
-  server: "https://tv-fridingen.de/checkout/",
-  // Aktualisierung wie bei Zero1 arena: Die Seriennummer steckt als token in
-  // der Adresse und wird beim ersten Start abgefragt. Ohne sie gibt es keine
-  // Aktualisierungen.
-  update: {
-    enabled: true,
-    manifestUrl: "https://checkout.null1.media?token=",
-    timeoutMs: 10000
-  },
-  sync: {
-    // Regelmäßiger Abgleich, solange das Programm offen ist. Nach jeder
-    // Änderung an der Kasse wird zusätzlich sofort abgeglichen.
-    intervalSeconds: 60,
-    timeoutMs: 15000,
-    // Beim Start: Wie lange wird auf den Server gewartet, bevor die Kasse
-    // mit dem lokalen Stand öffnet? Auf einem Fest ohne Netz soll niemand
-    // eine Viertelminute vor dem Ladebildschirm stehen.
-    startTimeoutMs: 6000
-  },
-  // Der Bondrucker. Leer heißt Standarddrucker — an den Kassen ist das der
-  // Bondrucker. preview legt statt zu drucken PDFs im Datenverzeichnis ab
-  // (Ordner bons), für Probeläufe ohne Drucker.
-  printer: {
-    enabled: true,
-    deviceName: "",
-    preview: false
-  },
-  debug: false
-};
+const DEFAULTS = app.config || {};
 
 function isObject(value) {
   return value !== null && typeof value === "object" && !Array.isArray(value);
@@ -60,7 +37,39 @@ function merge(base, over) {
   return out;
 }
 
+// Nur bekannte Schlüssel mit dem Typ der Vorgabe. Die Einstellungsseite
+// schickt, was im Formular steht; was dort nicht hingehört, landet nicht in
+// der Datei.
+function pick(shape, patch) {
+  const out = {};
+
+  for (const [key, value] of Object.entries(patch || {})) {
+    if (!(key in shape)) {
+      continue;
+    }
+
+    if (isObject(shape[key])) {
+      if (isObject(value)) {
+        out[key] = pick(shape[key], value);
+      }
+    }
+    else if (shape[key] === null || typeof value === typeof shape[key]) {
+      out[key] = value;
+    }
+  }
+
+  return out;
+}
+
 let current = null;
+
+function write(data) {
+  const tmp = `${paths.configFile}.neu`;
+
+  fs.mkdirSync(paths.dataDir, { recursive: true });
+  fs.writeFileSync(tmp, JSON.stringify(data, null, 2), "utf8");
+  fs.renameSync(tmp, paths.configFile);
+}
 
 function load() {
   let stored = {};
@@ -76,27 +85,28 @@ function load() {
 
   current = merge(DEFAULTS, stored);
 
-  if (!fs.existsSync(paths.configFile)) {
+  const migrated = typeof app.migrateConfig === "function" ? app.migrateConfig(current) : null;
+
+  if (migrated && migrated.config) {
+    current = migrated.config;
+
+    if (migrated.message) {
+      // Erst hier geladen: logger braucht paths, und config wird früh gebraucht
+      require("./logger").info(migrated.message);
+    }
+  }
+
+  if ((migrated && migrated.config) || !fs.existsSync(paths.configFile)) {
     write(current);
   }
 
   return current;
 }
 
-function write(data) {
-  const tmp = `${paths.configFile}.neu`;
-
-  fs.mkdirSync(paths.dataDir, { recursive: true });
-  fs.writeFileSync(tmp, JSON.stringify(data, null, 2), "utf8");
-  fs.renameSync(tmp, paths.configFile);
-}
-
 function get() {
   return current || load();
 }
 
-// Nur bekannte Schlüssel. Die Einstellungsseite schickt, was im Formular
-// steht; was dort nicht hingehört, landet nicht in der Datei.
 function save(patch) {
   const next = merge(get(), pick(DEFAULTS, patch));
 
@@ -106,25 +116,4 @@ function save(patch) {
   return current;
 }
 
-function pick(shape, patch) {
-  const out = {};
-
-  for (const [key, value] of Object.entries(patch || {})) {
-    if (!(key in shape)) {
-      continue;
-    }
-
-    if (isObject(shape[key])) {
-      if (isObject(value)) {
-        out[key] = pick(shape[key], value);
-      }
-    }
-    else if (typeof value === typeof shape[key]) {
-      out[key] = value;
-    }
-  }
-
-  return out;
-}
-
-module.exports = { DEFAULTS, load, get, save };
+module.exports = { DEFAULTS, load, get, save, merge, pick };

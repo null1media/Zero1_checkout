@@ -59,7 +59,7 @@ if (!app.requestSingleInstanceLock()) {
 
 const paths = require("./utils/paths"),
       logger = require("./utils/logger"),
-      splashView = require("./utils/splash");
+      splash = require("./utils/splash");
 
 paths.setDataDir(app.getPath("userData"));
 
@@ -79,8 +79,7 @@ const { Api } = require("./utils/api"),
       { PinGuard } = require("./utils/pin"),
       { Printer } = require("./utils/printer");
 
-let splash = null,
-    mainWindow = null,
+let mainWindow = null,
     settingsWindow = null,
     device = null,
     api = null,
@@ -95,16 +94,10 @@ const ICON = path.join(__dirname, "public", "img", "favicon.ico");
 
 /* ------------------------------------------------------ Ladebildschirm */
 
-function splashHtml() {
-  let logo = "",
-      copyright = "";
-
-  try {
-    logo = fs.readFileSync(path.join(__dirname, "public", "img", "zero1-checkout.png")).toString("base64");
-  }
-  catch(e) {
-    // Ohne Logo schmuckloser, aber nicht kaputt.
-  }
+// Der Baustein utils/splash.js: Fenster, Seite und Zeiten (420 ms je Meldung,
+// 3 s insgesamt). Design und Texte stehen in utils/app.js.
+function openSplash() {
+  let copyright = "";
 
   try {
     copyright = require("./package.json").build.copyright || "";
@@ -113,122 +106,7 @@ function splashHtml() {
     // Im gepackten Programm fehlt der build-Block womöglich. Dann eben ohne.
   }
 
-  return splashView.html({ logo, version: app.getVersion(), copyright });
-}
-
-function createSplash() {
-  splashOpenedAt = Date.now();
-  splash = new BrowserWindow({
-    // Breite wie bei Zero1 arena (Platz für die Copyright-Zeile), höher für
-    // die Abfrage des Kopplungscodes samt Knöpfen.
-    width: 620,
-    height: 400,
-    frame: false,
-    transparent: true,
-    resizable: false,
-    center: true,
-    show: false,
-    title: PRODUCT,
-    icon: ICON,
-    webPreferences: { nodeIntegration: false, contextIsolation: true }
-  });
-
-  splash.loadURL("data:text/html;charset=utf-8," + encodeURIComponent(splashHtml()));
-  splash.once("ready-to-show", () => splash && !splash.isDestroyed() && splash.show());
-}
-
-// Jede Meldung bleibt mindestens so lange stehen, dass man sie lesen kann.
-// Kommt in der Zeit eine neue, ersetzt sie die wartende (wie bei Zero1 arena).
-const SPLASH_MIN_MS = 420;
-
-// Und der Ladebildschirm als Ganzes bleibt mindestens drei Sekunden stehen,
-// auch wenn der Start schneller fertig ist: mit lokalem Bestand und ohne
-// Aktualisierung blitzte er sonst nur kurz auf.
-const SPLASH_MIN_TOTAL_MS = 3000;
-
-let splashWaiting = null,
-    splashTimer = null,
-    splashLast = 0,
-    splashOpenedAt = 0;
-
-// Die Uebergabe an das Kassenfenster: erst, wenn die drei Sekunden voll
-// sind. Ohne Ladebildschirm — das Fenster wird spaeter noch einmal
-// geoeffnet — geschieht sie sofort.
-function splashHold(done) {
-  const rest = splash && !splash.isDestroyed() ? SPLASH_MIN_TOTAL_MS - (Date.now() - splashOpenedAt) : 0;
-
-  if (rest > 0) {
-    setTimeout(done, rest);
-
-    return;
-  }
-
-  done();
-}
-
-function splashSend(message) {
-  if (splash && !splash.isDestroyed()) {
-    splash.webContents.executeJavaScript(`window.postMessage(${JSON.stringify(message)}, "*")`).catch(() => {});
-  }
-}
-
-function splashStatus(text, anteil = null) {
-  const draw = (entry) => {
-    splashLast = Date.now();
-    splashSend({ modus: "status", text: entry.text, anteil: entry.anteil });
-  };
-
-  const rest = SPLASH_MIN_MS - (Date.now() - splashLast);
-
-  if (rest <= 0 && !splashTimer) {
-    draw({ text, anteil });
-
-    return;
-  }
-
-  splashWaiting = { text, anteil };
-
-  if (!splashTimer) {
-    splashTimer = setTimeout(() => {
-      splashTimer = null;
-
-      if (splashWaiting) {
-        draw(splashWaiting);
-        splashWaiting = null;
-      }
-    }, Math.max(0, rest));
-  }
-}
-
-// Eine Frage an den Ladebildschirm, Antwort über ein Promise in der Seite.
-async function splashAsk(message) {
-  if (splashTimer) {
-    clearTimeout(splashTimer);
-    splashTimer = null;
-    splashWaiting = null;
-  }
-
-  splashSend(message);
-
-  try {
-    return await splash.webContents.executeJavaScript("new Promise((r) => { window.__antwort = r; })", true);
-  }
-  catch(e) {
-    return null;
-  }
-}
-
-function closeSplash() {
-  if (splashTimer) {
-    clearTimeout(splashTimer);
-    splashTimer = null;
-  }
-
-  if (splash && !splash.isDestroyed()) {
-    splash.destroy();
-  }
-
-  splash = null;
+  splash.open({ version: app.getVersion(), copyright, icon: ICON });
 }
 
 /* ------------------------------------------------------------ Kopplung */
@@ -255,13 +133,13 @@ async function ensurePaired(reason = "") {
   let fehler = reason;
 
   for (;;) {
-    const code = await splashAsk({ modus: "code", fehler });
+    const code = await splash.askCode(fehler);
 
     if (!code) {
       return false;
     }
 
-    splashStatus("Kasse wird gekoppelt…");
+    splash.status("Kasse wird gekoppelt…");
 
     try {
       await pairWithCode(code);
@@ -306,7 +184,7 @@ async function ensureSerial() {
   let fehler = "";
 
   for (;;) {
-    const eingabe = await splashAsk({ modus: "seriennummer", fehler });
+    const eingabe = await splash.askSerial(fehler);
 
     if (!eingabe) {
       logger.warn("Keine Seriennummer eingegeben. Die Kasse wird beendet.");
@@ -314,7 +192,7 @@ async function ensureSerial() {
       return false;
     }
 
-    splashStatus("Seriennummer wird geprüft…");
+    splash.status("Seriennummer wird geprüft…");
 
     const url = updater.mitToken(basis, eingabe),
           ergebnis = await updater.pruefeZugang({ manifestUrl: url, token: eingabe, timeoutMs: config.update.timeoutMs || 10000 });
@@ -367,11 +245,11 @@ async function checkForUpdate() {
       dataDir: paths.dataDir,
       logger,
       config,
-      onStatus: splashStatus
+      onStatus: splash.status
     });
 
     if (result.status === "aktualisiert" && result.programChanged) {
-      splashStatus("Neustart…", 1);
+      splash.status("Neustart…", 1);
 
       return true;
     }
@@ -394,7 +272,7 @@ async function initialSync() {
   for (;;) {
     const first = !sync.hasData();
 
-    splashStatus(first ? "Datenbestand wird geladen…" : "Abgleich mit dem Vereinsserver…");
+    splash.status(first ? "Datenbestand wird geladen…" : "Abgleich mit dem Vereinsserver…");
 
     const result = await sync.run({ timeoutMs: first ? config.sync.timeoutMs : config.sync.startTimeoutMs });
 
@@ -420,11 +298,10 @@ async function initialSync() {
       return true;
     }
 
-    const again = await splashAsk({
-      modus: "frage",
+    const again = await splash.askQuestion({
       text: `Beim ersten Start braucht die Kasse einmal den Datenbestand des Vereins. ${result.error.message}`,
-      ja: "Erneut versuchen",
-      nein: "Beenden"
+      yes: "Erneut versuchen",
+      no: "Beenden"
     });
 
     if (!again) {
@@ -459,8 +336,8 @@ function createMainWindow() {
   // Der Ladebildschirm verschwindet genau dann, wenn die Kasse gezeichnet
   // ist — nicht früher, sonst blitzt dazwischen der Schreibtisch auf.
   mainWindow.once("ready-to-show", () => {
-    splashHold(() => {
-      closeSplash();
+    splash.hold(() => {
+      splash.close();
       mainWindow.maximize();
       mainWindow.show();
     });
@@ -553,7 +430,7 @@ function requestSettings() {
 
 function broadcast(channel, payload) {
   for (const win of BrowserWindow.getAllWindows()) {
-    if (win !== splash && !win.isDestroyed()) {
+    if (win !== splash.window && !win.isDestroyed()) {
       win.webContents.send(channel, payload);
     }
   }
@@ -1086,15 +963,15 @@ app.on("will-quit", () => {
 });
 
 function exitFromSplash(text) {
-  splashStatus(text);
+  splash.status(text);
   setTimeout(() => {
-    closeSplash();
+    splash.close();
     app.exit(0);
   }, 900);
 }
 
 app.whenReady().then(async () => {
-  createSplash();
+  openSplash();
   buildMenu();
 
   logger.info(`${PRODUCT} ${app.getVersion()} startet. Datenverzeichnis: ${paths.dataDir}`);
@@ -1107,7 +984,7 @@ app.whenReady().then(async () => {
 
   if (await checkForUpdate()) {
     logger.info("Programmdateien aktualisiert, Neustart.");
-    closeSplash();
+    splash.close();
     app.relaunch();
     app.exit(0);
 
@@ -1132,7 +1009,7 @@ app.whenReady().then(async () => {
     store = new Store(paths.database);
   }
   catch(e) {
-    closeSplash();
+    splash.close();
     dialog.showErrorBox(`${PRODUCT} konnte nicht starten`, `Die lokale Datenbank lässt sich nicht öffnen: ${e.message}
 
 ${paths.database}`);
@@ -1154,6 +1031,6 @@ ${paths.database}`);
   registerIpc();
   sync.start();
 
-  splashStatus("Kasse wird geöffnet…");
+  splash.status("Kasse wird geöffnet…");
   createMainWindow();
 });
