@@ -19,7 +19,7 @@
     "unzipper": "^0.12.3"
   },
   "devDependencies": {
-    "electron": "44.3.0",
+    "electron": "44.11.6",
     "electron-builder": "26.15.3"
   },
   "build": {
