@@ -198,7 +198,9 @@ async function ensureSerial() {
           ergebnis = await updater.pruefeZugang({ manifestUrl: url, token: eingabe, timeoutMs: config.update.timeoutMs || 10000 });
 
     if (ergebnis.ok) {
-      logger.success(`Seriennummer anerkannt. Der Server meldet Version ${ergebnis.version}.`);
+      logger.success(ergebnis.version
+        ? `Seriennummer anerkannt. Der Server meldet Version ${ergebnis.version}.`
+        : `Seriennummer anerkannt. Der Server bereitet die Auslieferung noch vor (${ergebnis.message}).`);
 
       try {
         config = require("./utils/config").save({ update: { manifestUrl: url } });
@@ -213,7 +215,7 @@ async function ensureSerial() {
     // Abgelehnt oder nicht erreichbar: Das eine löst man mit einer anderen
     // Nummer, das andere mit einem Netzwerkkabel.
     fehler = ergebnis.grund === "netz"
-      ? "Der Server ist nicht erreichbar. Besteht eine Internetverbindung?"
+      ? `Der Server ist nicht erreichbar (${ergebnis.message || "keine Antwort"}). Besteht eine Internetverbindung?`
       : "Diese Seriennummer wurde nicht anerkannt.";
 
     logger.warn(`Seriennummer abgelehnt (${ergebnis.grund}${ergebnis.message ? ": " + ergebnis.message : ""}).`);

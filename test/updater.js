@@ -351,6 +351,31 @@ function starteServer(bestand, version) {
     // Aufraeumen ist Kuer.
   }
 
+  // Seriennummer prüfen: wie index.php antwortet
+  const antworten = {
+    "/ok": [200, "application/json", JSON.stringify({ version: "0.3.0" })],
+    "/html": [200, "text/html", "<!doctype html><html></html>"],
+    "/401": [401, "application/json", "{}"],
+    "/503": [503, "application/json", JSON.stringify({ error: "Cache ist nicht bereit", version: "0.3.0" })],
+    "/500": [500, "application/json", JSON.stringify({ error: "Die Datei package.json fehlt." })]
+  };
+  const pruefServer = http.createServer((req, res) => {
+    const [code, typ, inhalt] = antworten[new URL(req.url, "http://127.0.0.1").pathname] || [404, "text/plain", ""];
+    res.writeHead(code, { "Content-Type": typ });
+    res.end(inhalt);
+  });
+  await new Promise((r) => pruefServer.listen(0, "127.0.0.1", r));
+  const pp = pruefServer.address().port,
+        zugang = (pfad) => updater.pruefeZugang({ manifestUrl: `http://127.0.0.1:${pp}${pfad}?token=x`, token: "x", timeoutMs: 3000 });
+
+  ok("Seriennummer: Manifest heißt anerkannt", (await zugang("/ok")).version, "0.3.0");
+  ok("Seriennummer: Hinweisseite heißt abgelehnt", (await zugang("/html")).grund, "token");
+  ok("Seriennummer: 401 heißt abgelehnt", (await zugang("/401")).grund, "token");
+  ok("Seriennummer: 503 (Paket noch nicht gebaut) heißt anerkannt", (await zugang("/503")).ok, true);
+  ok("Seriennummer: 500 heißt anerkannt, nicht „nicht erreichbar“", (await zugang("/500")).ok, true);
+  pruefServer.close();
+  ok("Seriennummer: keine Verbindung heißt nicht erreichbar", (await updater.pruefeZugang({ manifestUrl: `http://127.0.0.1:${pp}/ok?token=x`, token: "x", timeoutMs: 3000 })).grund, "netz");
+
   console.log(`\nAlle Pruefungen bestanden. (${bestanden})`);
 })().catch((e) => {
   console.error("\nFEHLGESCHLAGEN:", e && (e.stack || e.message) || e);

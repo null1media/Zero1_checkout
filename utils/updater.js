@@ -244,6 +244,15 @@ async function pruefeZugang({ manifestUrl, token = "", timeoutMs = 10000 }) {
       return { ok: false, grund: "token" };
     }
 
+    // Einen Fehler 5xx gibt index.php nur NACH einer gültigen Seriennummer:
+    // 503, solange das Paket der neuen Version noch nicht gebaut ist (der Cron
+    // läuft alle paar Minuten), 500 bei einem Fehler auf dem Server. Die
+    // Nummer stimmt also; die Aktualisierung holt die Kasse später nach. Bis
+    // 0.3.0 hieß das hier „Server nicht erreichbar“.
+    if (/HTTP 5\d\d/.test(e.message || "")) {
+      return { ok: true, version: null, bereit: false, message: e.message };
+    }
+
     return { ok: false, grund: "netz", message: e.message };
   }
 
