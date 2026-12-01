@@ -26,35 +26,37 @@ body {
 }
 
 #paper {
-  padding: 3mm 0 6mm;
+  padding: 0 0 1mm;
 }
 
 .head {
   display: flex;
   align-items: center;
-  gap: 3mm;
-  padding-bottom: 2mm;
+  gap: 2mm;
+  padding-bottom: 1mm;
   border-bottom: 1px solid #000;
 }
 
 .head img {
-  width: 12mm;
-  height: 12mm;
+  width: 8mm;
+  height: 8mm;
   filter: grayscale(1) contrast(1.4);
 }
 
 .head .event {
   font-weight: 700;
-  font-size: 10pt;
+  font-size: 9pt;
+  line-height: 1.15;
 }
 
 .head .small {
-  font-size: 8pt;
+  font-size: 7.5pt;
+  line-height: 1.15;
 }
 
 /* Einzelbon: der Artikel groß, damit ihn die Ausgabe auf einen Blick liest */
 .bon-article {
-  margin: 5mm 0 2mm;
+  margin: 2mm 0 .5mm;
   font-size: 22pt;
   font-weight: 700;
   line-height: 1.1;
@@ -64,13 +66,14 @@ body {
 
 .bon-price {
   text-align: center;
-  font-size: 13pt;
+  font-size: 12pt;
+  line-height: 1.15;
 }
 
 .bon-tag {
   display: block;
   width: fit-content;
-  margin: 2mm auto 0;
+  margin: 1mm auto 0;
   padding: 0 2mm;
   border: 1px solid #000;
   font-size: 9pt;
@@ -86,16 +89,16 @@ body {
 }
 
 .meta {
-  margin-top: 4mm;
-  padding-top: 2mm;
+  margin-top: 2mm;
+  padding-top: 1mm;
   border-top: 1px dashed #000;
   font-size: 8pt;
   text-align: center;
 }
 
 .footer {
-  margin-top: 2mm;
-  font-size: 9pt;
+  margin-top: .5mm;
+  font-size: 8pt;
   text-align: center;
 }
 

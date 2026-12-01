@@ -347,10 +347,15 @@ $("pay-cash").addEventListener("click", () => sell("bar"));
 // Von Hand: Der Betrag wird ins Terminal getippt, gebucht wird erst nach
 // "Zahlung erfolgreich". Ohne zugewiesenes Terminal, ohne Netz, oder wenn
 // SumUp nicht mitspielt.
-async function payByHand(sum) {
+//
+// Ohne Netz an der Kasse geht die Zahlung trotzdem: Die Terminals haben LTE
+// und kassieren selbst, nur schicken kann die Kasse den Betrag nicht.
+const OFFLINE_HINT = "Die Kasse hat keine Internetverbindung und kann den Betrag nicht ans Terminal schicken. Das Terminal funktioniert über LTE trotzdem: ";
+
+async function payByHand(sum, offline = false) {
   const ok = await dialog({
-    title: "Kartenzahlung von Hand",
-    text: "Betrag am SumUp-Terminal eingeben und die Karte vorhalten lassen. Erst bestätigen, wenn das Terminal „Zahlung erfolgreich“ zeigt.",
+    title: offline ? "Ohne Internet: Betrag am Terminal eingeben" : "Kartenzahlung von Hand",
+    text: (offline ? OFFLINE_HINT : "") + "Betrag am SumUp-Terminal von Hand eingeben und die Karte vorhalten lassen. Erst bestätigen, wenn das Terminal „Zahlung erfolgreich“ zeigt." + (offline ? " Zeigt das Terminal schon einen Betrag an, diesen nehmen statt neu einzugeben." : ""),
     highlight: euro(sum),
     buttons: [{ label: "Bezahlt", value: true }, { label: "Abbrechen", value: false, kind: "quiet" }]
   });
@@ -533,9 +538,14 @@ async function payByTerminal(sum, terminal) {
       }
 
       // Nichts ist beim Terminal angekommen: Von Hand ist ungefährlich.
-      box.status(started.message, "error");
+      // Ohne Netz ist „von Hand“ der Normalfall, nicht die Ausnahme.
+      const offline = started.reason === "netz";
 
-      const choice = await box.choose(started.reason === "busy" ? [retry, cancel] : [retry, manual, cancel]);
+      box.status(offline ? OFFLINE_HINT + "Betrag dort von Hand eingeben." : started.message, "error");
+
+      const choice = await box.choose(started.reason === "busy"
+        ? [retry, cancel]
+        : (offline ? [{ label: "Betrag am Terminal eingeben", value: "manual" }, { ...retry, kind: "quiet" }, cancel] : [retry, manual, cancel]));
 
       if (choice === "retry") {
         continue;
@@ -544,7 +554,7 @@ async function payByTerminal(sum, terminal) {
       box.close();
 
       if (choice === "manual") {
-        payByHand(sum);
+        payByHand(sum, offline);
       }
 
       return;
@@ -652,7 +662,12 @@ $("pay-card").addEventListener("click", async () => {
 
   // Ohne zugewiesenes Terminal oder unter einem Euro (SumUp nimmt das nicht
   // an): von Hand.
-  if (kasse.state.terminal && sum >= 100) {
+  // Meldet Windows gar kein Netz, gleich von Hand statt erst den Server
+  // anzufragen und auf das Zeitlimit zu warten.
+  if (kasse.state.terminal && sum >= 100 && navigator.onLine === false) {
+    payByHand(sum, true);
+  }
+  else if (kasse.state.terminal && sum >= 100) {
     payByTerminal(sum, kasse.state.terminal);
   }
   else {
