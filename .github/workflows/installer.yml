@@ -1,0 +1,46 @@
+# Baut den Windows-Installer auf einem Windows-Runner und hängt ihn an ein
+# GitHub-Release. Läuft bei jedem Tag vX.Y.Z (npm run release) und von Hand.
+# Ein Installer lässt sich unter Linux nur mit Wine bauen; hier gibt es
+# das echte Windows, das auch die Symbole in die .exe schreibt.
+name: Installer
+
+on:
+  push:
+    tags: ["v*"]
+    branches: ["claude/festive-mccarthy-u7ul14"]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+
+      - run: npm ci
+
+      - run: npm test
+
+      - run: npx electron-builder --win --x64 --publish never
+
+      - name: Installer als Artefakt
+        uses: actions/upload-artifact@v4
+        with:
+          name: installer
+          path: dist/*.exe
+          retention-days: 30
+
+      - name: Release mit Installer
+        if: startsWith(github.ref, 'refs/tags/v')
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "$GITHUB_REF_NAME" dist/*.exe --title "Zero1 checkout ${GITHUB_REF_NAME#v}" --notes "Installer für Windows. Wer schon installiert hat, bekommt das Update über den Updater; ein neuer Installer ist nur nötig, wenn sich Electron oder die Abhängigkeiten geändert haben." || gh release upload "$GITHUB_REF_NAME" dist/*.exe --clobber
