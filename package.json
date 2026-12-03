@@ -1,6 +1,6 @@
 {
   "name": "zero1-checkout",
-  "version": "0.3.3",
+  "version": "0.3.4",
   "description": "Zero1 checkout",
   "main": "main.js",
   "scripts": {
