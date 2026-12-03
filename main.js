@@ -479,6 +479,17 @@ function registerIpc() {
   const info = () => ({
     version: app.getVersion(),
     packaged: app.isPackaged,
+    // Jahr aus build.copyright (zieht build/release.js bei jeder Herausgabe
+    // nach); fehlt es — gekürzte package.json direkt nach der Installation —,
+    // das laufende Jahr.
+    copyrightYear: (() => {
+      try {
+        return (require("./package.json").build.copyright.match(/©\s*(\d{4})/) || [])[1] || String(new Date().getFullYear());
+      }
+      catch (e) {
+        return String(new Date().getFullYear());
+      }
+    })(),
     server: config.server,
     // Nur ob, nie welche: Die Seriennummer gehört nicht in die Oberfläche.
     serial: Boolean(require("./utils/updater").tokenAus(config.update.manifestUrl || "")),

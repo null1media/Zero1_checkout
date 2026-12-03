@@ -768,7 +768,7 @@ async function load() {
     $("device").textContent = info.device.name;
   }
 
-  $("footer-version").textContent = `Zero1 checkout ${info.version}${info.packaged ? "" : " (Quelltext)"}`;
+  $("footer-version").textContent = `Zero1 checkout ${info.version}${info.packaged ? "" : " (Quelltext)"} – © ${info.copyrightYear} Moritz Locher, Null1 media`;
   renderStatus(info.sync);
   await loadState();
   renderLastSale();
