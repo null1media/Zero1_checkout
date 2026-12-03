@@ -97,7 +97,7 @@ function renderProducts() {
 
     add.type = "button";
     add.className = "add-article";
-    add.innerHTML = '<i class="fas fa-plus"></i> Artikel';
+    add.innerHTML = 'Artikel <i class="fas fa-plus"></i>';
     block.appendChild(add);
 
     box.appendChild(block);
@@ -693,7 +693,7 @@ function renderLastSale() {
       <span>Bon ${sale.number} · ${sale.payment === "karte" ? "Karte" : "bar"} · ${euro(sale.total)}</span>
       ${change !== null ? `<strong>Zurück ${euro(change)}</strong>` : (sale.total < 0 ? `<strong>Ausgezahlt ${euro(-sale.total)}</strong>` : "")}
     </div>
-    <button type="button" id="print-receipt" class="btn-kasse quiet"><i class="fas fa-receipt"></i>Beleg</button>`;
+    <button type="button" id="print-receipt" class="btn-kasse quiet">Beleg<i class="fas fa-receipt"></i></button>`;
   box.hidden = Boolean(kasse.bon.length);
 }
 

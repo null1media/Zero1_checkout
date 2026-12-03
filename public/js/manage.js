@@ -144,7 +144,7 @@ function menuDialog({ title, text, items, lock }) {
           ${items.map((i) => `<button type="button" class="menu-item" data-value="${i.value}"${i.disabled ? " disabled" : ""}><i class="fas ${i.icon}"></i><b>${escapeHtml(i.label)}</b><small>${escapeHtml(i.hint || "")}</small></button>`).join("")}
         </div>
         <div class="buttons">
-          ${lock ? '<button type="button" class="btn-kasse quiet" data-value="lock"><i class="fas fa-lock"></i>Sperren</button>' : ""}
+          ${lock ? '<button type="button" class="btn-kasse quiet" data-value="lock">Sperren<i class="fas fa-lock"></i></button>' : ""}
           <button type="button" class="btn-kasse quiet" data-value="">Schließen</button>
         </div>
       </div>`;
@@ -342,7 +342,7 @@ function openOverlay(title, body, actions = "") {
       <h2>${escapeHtml(title)}</h2>
       <span class="spacer"></span>
       ${actions}
-      <button type="button" class="btn-kasse quiet" data-close><i class="fas fa-xmark"></i>Schließen</button>
+      <button type="button" class="btn-kasse quiet" data-close>Schließen<i class="fas fa-xmark"></i></button>
     </div>
     <div class="overlay-body">${body}</div>`;
 
@@ -392,9 +392,9 @@ async function openSales() {
       <td>${s.payment === "karte" ? "Karte" : "bar"}</td>
       <td class="num">${euro(s.total)}</td>
       <td class="actions-cell">
-        ${!s.cancelled_at && s.items.some((i) => i.kind !== "pfandrueckgabe") ? `<button type="button" class="btn-kasse quiet" data-bons="${s.uuid}" data-number="${s.number}"><i class="fas fa-ticket"></i>Bons</button>` : ""}
-        <button type="button" class="btn-kasse quiet" data-receipt="${s.uuid}"><i class="fas fa-receipt"></i>Beleg</button>
-        ${s.cancelled_at ? `<span class="tag">storniert ${time(s.cancelled_at)}</span>` : `<button type="button" class="btn-kasse danger" data-cancel="${s.uuid}" data-number="${s.number}"><i class="fas fa-rotate-left"></i>Storno</button>`}
+        ${!s.cancelled_at && s.items.some((i) => i.kind !== "pfandrueckgabe") ? `<button type="button" class="btn-kasse quiet" data-bons="${s.uuid}" data-number="${s.number}">Bons<i class="fas fa-ticket"></i></button>` : ""}
+        <button type="button" class="btn-kasse quiet" data-receipt="${s.uuid}">Beleg<i class="fas fa-receipt"></i></button>
+        ${s.cancelled_at ? `<span class="tag">storniert ${time(s.cancelled_at)}</span>` : `<button type="button" class="btn-kasse danger" data-cancel="${s.uuid}" data-number="${s.number}">Storno<i class="fas fa-rotate-left"></i></button>`}
       </td>
     </tr>`).join("");
 
@@ -555,7 +555,7 @@ async function openSummary(day = null) {
       </div>
     </div>`;
 
-  const el = openOverlay(`Auswertung ${kasse.state.event.name}`, body, '<button type="button" class="btn-kasse quiet" data-print><i class="fas fa-print"></i>Abschluss drucken</button><button type="button" class="btn-kasse quiet" data-count><i class="fas fa-coins"></i>Zählung</button>');
+  const el = openOverlay(`Auswertung ${kasse.state.event.name}`, body, '<button type="button" class="btn-kasse quiet" data-print>Abschluss drucken<i class="fas fa-print"></i></button><button type="button" class="btn-kasse quiet" data-count>Zählung<i class="fas fa-coins"></i></button>');
 
   el.addEventListener("click", async (e) => {
     const chip = e.target.closest("[data-day]");
