@@ -606,15 +606,26 @@ function registerKasseIpc() {
     broadcast("checkout:data", {});
   };
 
+  // Ein Server ab 12/2026 schickt "terminals" je Veranstaltung, ältere nur
+  // ein "terminal" für alles.
+  const eventTerminal = (deviceInfo, event) => {
+    if (deviceInfo.terminals && typeof deviceInfo.terminals === "object") {
+      return (event && deviceInfo.terminals[event.uuid]) || null;
+    }
+
+    return deviceInfo.terminal || null;
+  };
+
   handle("checkout:state", () => {
     const event = store.activeEvent(),
           settings = store.settings(),
           deviceInfo = store.getMeta("device") || {};
 
     return {
-      // Das SumUp-Terminal dieser Kasse laut letztem Abgleich; null heißt:
-      // Karte von Hand ins Terminal tippen.
-      terminal: deviceInfo.terminal || null,
+      // Das SumUp-Terminal dieser Kasse für die Veranstaltung laut letztem
+      // Abgleich (je Veranstaltung das Terminal des SumUp-Kontos ihres
+      // Veranstalters); null heißt: Karte von Hand ins Terminal tippen.
+      terminal: eventTerminal(deviceInfo, event),
       event: event ? { ...event, deposit_return: Boolean(event.deposit_return) } : null,
       organizer: event ? store.organizer(event.organizer) : null,
       layout: event ? store.layout(event.uuid) : { categories: [], articles: [] },
@@ -726,7 +737,7 @@ function registerKasseIpc() {
       return { result: { ok: false, reason: "unbooked", message: "Eine frühere Kartenzahlung ist bezahlt, aber noch nicht gebucht." } };
     }
 
-    const result = await card(() => api.cardStart({ amount, description }));
+    const result = await card(() => api.cardStart({ amount, description, event: event ? event.uuid : null }));
 
     if (result.ok) {
       store.setCardPending({ id: result.payment.id, ...quote, terminal: result.terminal, started_at: require("./utils/store").localDateTime(), status: result.payment.status });

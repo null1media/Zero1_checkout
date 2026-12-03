@@ -147,9 +147,13 @@ Geschäftstag (`businessDay()`): vor `day_change` der Veranstaltung (Standard
   wechseln, Einstellungen. Der **Hauptprozess** prüft bei jeder geschützten
   Aktion selbst (`unlocked()`, 5 Minuten), nicht nur die Oberfläche. Ohne
   gesetzte PIN ist alles offen.
-- Kartenzahlung: Hat die Kasse ein SumUp-Terminal (Adminbereich, kommt mit
-  dem Abgleich in `device.terminal`), geht der Betrag über den Vereinsserver
-  ans Terminal (`api.cardStart/cardStatus/cardCancel`), gebucht wird erst bei
+- Kartenzahlung: Hat die Kasse für die Veranstaltung ein SumUp-Terminal
+  (Adminbereich, kommt mit dem Abgleich in `device.terminals`, je
+  Veranstaltung das Terminal des SumUp-Kontos ihres Veranstalters — TV und
+  Förderverein haben getrennte Konten, seit 0.3.4; ältere Server schicken nur
+  `device.terminal`), geht der Betrag über den Vereinsserver ans Terminal
+  (`api.cardStart/cardStatus/cardCancel`, `cardStart` mit der Veranstaltung,
+  der Server wählt danach das Konto), gebucht wird erst bei
   `successful`, mit der SumUp-ID als `sumup_tx`. „Von Hand" bietet die Kasse
   nur an, wenn am Terminal sicher nichts läuft — sonst zahlte der Gast
   doppelt. Ohne Terminal, ohne Netz oder unter 1 €: von Hand, gebucht nach

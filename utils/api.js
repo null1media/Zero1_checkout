@@ -122,8 +122,8 @@ class Api {
 
   // Kartenzahlung: Der Vereinsserver spricht mit SumUp, die Kasse nur mit
   // ihm. Kurze Wartezeiten — an der Kasse steht ein Gast.
-  cardStart({ amount, description }) {
-    return this.request("index.php?action=card_start", { method: "POST", body: { amount, description }, timeoutMs: 20000 });
+  cardStart({ amount, description, event }) {
+    return this.request("index.php?action=card_start", { method: "POST", body: { amount, description, event }, timeoutMs: 20000 });
   }
 
   cardStatus(id) {
