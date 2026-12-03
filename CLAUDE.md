@@ -36,7 +36,7 @@ gesperrt und neu gekoppelt werden.
 
 ## Stack
 
-Electron 45 (Node 24), electron-builder 26.18, beide mit fester Fassung (seit 30.11.2026, vorher 44 — **wirkt erst mit einem neuen Installer**, der Updater zieht die Laufzeit nicht nach). **Eine** Laufzeitabhängigkeit, `unzipper`, weil der
+Electron 45.6.0 (Node 24, seit 03.12.2026), electron-builder 26.18, beide mit fester Fassung (seit 30.11.2026, vorher 44 — **wirkt erst mit einem neuen Installer**, der Updater zieht die Laufzeit nicht nach). **Eine** Laufzeitabhängigkeit, `unzipper`, weil der
 Updater der von Zero1 arena ist. Kein Framework, kein Build-Schritt, keine
 Bündel — die Oberfläche lädt ihre Dateien so, wie sie im Repo liegen.
 
